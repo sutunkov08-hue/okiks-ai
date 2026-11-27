@@ -78,6 +78,13 @@ let active = false;
 let recognition = null;
 let lastWakeTime = 0;
 let speaking = false;
+let awaitingCommand = false;
+let pendingCommand = "";
+let commandTimer = null;
+let conversationUntil = 0;
+
+const COMMAND_WAIT_MS = 3000;
+const CONVERSATION_WINDOW_MS = 10000;
 
 function log(kind, text) {
   const li = document.createElement("li");
@@ -222,18 +229,67 @@ function resumeListening() {
 
 function handleTranscript(text, isFinal) {
   if (speaking) return;
-  if (!containsWakeWord(text)) {
-    if (isFinal && text.trim()) log("ignore", `Проигнорировано: «${text.trim()}»`);
+  const trimmed = text.trim();
+  if (!trimmed) return;
+  const now = Date.now();
+  const inConversation = now < conversationUntil;
+
+  if (awaitingCommand) {
+    if (isFinal) {
+      const cmd = stripWakeWord(trimmed);
+      if (cmd) pendingCommand += " " + cmd;
+      resetCommandTimer();
+    }
     return;
   }
-  const now = Date.now();
-  if (now - lastWakeTime < 2500) return;
-  lastWakeTime = now;
 
-  const reply = REPLIES[Math.floor(Math.random() * REPLIES.length)];
-  log("wake", `🗣️ Вы: «${text.trim()}»`);
+  if (containsWakeWord(text)) {
+    if (now - lastWakeTime < 2500) return;
+    lastWakeTime = now;
+    awaitingCommand = true;
+    pendingCommand = stripWakeWord(trimmed);
+    log("wake", `🗣️ Вы: «${trimmed}»`);
+    statusEl.textContent = "Слушаю вашу команду… (3 секунды)";
+    pulse.classList.add("active");
+    resetCommandTimer();
+    return;
+  }
+
+  if (inConversation && isFinal) {
+    const reply = answerCommand(trimmed);
+    log("wake", `🗣️ Вы (без имени): «${trimmed}»`);
+    log("reply", `🔊 Окикс: «${reply}»`);
+    statusEl.textContent = "Окикс отозвался! Ещё 10 секунд можно говорить без имени.";
+    conversationUntil = Date.now() + CONVERSATION_WINDOW_MS;
+    pauseListening();
+    speak(reply, resumeListening);
+    return;
+  }
+
+  if (isFinal) log("ignore", `Проигнорировано: «${trimmed}»`);
+}
+
+function resetCommandTimer() {
+  clearTimeout(commandTimer);
+  commandTimer = setTimeout(finishCommandWait, COMMAND_WAIT_MS);
+}
+
+function finishCommandWait() {
+  awaitingCommand = false;
+  if (!active) return;
+  const cmd = pendingCommand.trim();
+  pendingCommand = "";
+
+  let reply;
+  if (cmd) {
+    reply = answerCommand(cmd);
+  } else {
+    reply = REPLIES[Math.floor(Math.random() * REPLIES.length)];
+  }
+
   log("reply", `🔊 Окикс: «${reply}»`);
-  statusEl.textContent = "Окикс отозвался!";
+  statusEl.textContent = "Окикс отозвался! Ещё 10 секунд можно говорить без имени.";
+  conversationUntil = Date.now() + CONVERSATION_WINDOW_MS;
   pulse.classList.add("active");
   setTimeout(() => pulse.classList.remove("active"), 1500);
 
@@ -299,6 +355,10 @@ function setActive(on) {
     statusEl.textContent = "Слушаю… скажите «О́кикс»";
     log("wake", "✅ Окикс включён и слушает");
   } else {
+    clearTimeout(commandTimer);
+    awaitingCommand = false;
+    pendingCommand = "";
+    conversationUntil = 0;
     pauseListening();
     recognition = null;
     speechSynthesis.cancel();
