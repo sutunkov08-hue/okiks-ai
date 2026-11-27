@@ -7,6 +7,9 @@ const logEl = document.getElementById("log");
 const orb = document.getElementById("orb");
 const pulse = document.getElementById("pulse");
 const noticeEl = document.getElementById("notice");
+const chatEl = document.getElementById("chat");
+const chatForm = document.getElementById("chatForm");
+const chatInput = document.getElementById("chatInput");
 
 const isFirefox = /firefox/i.test(navigator.userAgent);
 const isChromium = /chrome|chromium|crios|edg/i.test(navigator.userAgent);
@@ -51,6 +54,26 @@ const REPLIES = [
   "Слушаю внимательно!"
 ];
 
+const JOKES = [
+  "Почему программисты путают Хэллоуин и Рождество? Потому что 31 OCT равно 25 DEC.",
+  "Сколько программистов нужно, чтобы вкрутить лампочку? Ни одного — это проблема на стороне железа.",
+  "Заходит нейросеть в бар. Бармен: что будете? Нейросеть: вероятность 87 процентов, что пиво.",
+  "Мой компьютер иногда храпит по ночам. Говорят, это вирусы спят.",
+  "Как называется робот, который всё время шутит? ИИ-юморист."
+];
+
+const NOT_NAME_REPLIES = [
+  "Я отзываюсь только на имя «Окикс». Напишите, например: Окикс, привет!",
+  "Это не моё имя. Позовите меня: Окикс!",
+  "Безымянных сообщений я не понимаю. Начните с «Окикс»!"
+];
+
+const FALLBACK_REPLIES = [
+  "Я вас услышал, но пока умею немного: время, дата, шутка, помощь.",
+  "Интересно! Но я простой ассистент. Напишите «Окикс, помощь» — покажу, что умею.",
+  "Не понял запроса. Попробуйте: Окикс, время. Или Окикс, помощь."
+];
+
 let active = false;
 let recognition = null;
 let lastWakeTime = 0;
@@ -81,6 +104,87 @@ function pickVoice() {
     null
   );
 }
+
+function addChatMsg(kind, text) {
+  const div = document.createElement("div");
+  div.className = `msg ${kind}`;
+  div.textContent = text;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function stripWakeWord(text) {
+  const words = text.split(/\s+/);
+  const idx = words.findIndex(w => containsWakeWord(w));
+  if (idx !== -1) words.splice(idx, 1);
+  return words.join(" ").replace(/^[,,.:;!?\s]+/, "").trim();
+}
+
+function answerCommand(cmd) {
+  const c = normalize(cmd);
+  const now = new Date();
+
+  if (!c) {
+    return REPLIES[Math.floor(Math.random() * REPLIES.length)];
+  }
+  if (/привет|здравствуй|хай|добрый день|добрый вечер|доброе утро/.test(c)) {
+    return `Привет! Рад вас видеть. Сейчас ${now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" })}.`;
+  }
+  if (/как дела|как ты|как жизнь/.test(c)) {
+    return "У меня всё отлично, микросхемы в порядке! А у вас как?";
+  }
+  if (/время|который час|сколько времени/.test(c)) {
+    return `Сейчас ${now.toLocaleTimeString("ru-RU")}.`;
+  }
+  if (/дата|какое (сегодня )?число|какой (сегодня )?день/.test(c)) {
+    return `Сегодня ${now.toLocaleDateString("ru-RU", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}.`;
+  }
+  if (/шутк|анекдот|смешн/.test(c)) {
+    return JOKES[Math.floor(Math.random() * JOKES.length)];
+  }
+  if (/кто ты|как тебя зовут|расскажи о себе/.test(c)) {
+    return "Я Окикс, голосовой ассистент. Ударение на первый слог: О́кикс! Умею отвечать на приветствия, говорить время, дату и шутить.";
+  }
+  if (/помощь|помоги|что ты умеешь|команды/.test(c)) {
+    return "Я понимаю: привет, как дела, время, дата, шутка, кто ты, спасибо, пока. Не забывайте начинать с имени «Окикс»!";
+  }
+  if (/спасибо|благодар/.test(c)) {
+    return "Всегда пожалуйста!";
+  }
+  if (/пока|до свидания|прощай|спать/.test(c)) {
+    return "До встречи! Буду ждать вашего «Окикс»!";
+  }
+  if (/погода/.test(c)) {
+    return "Погоду без интернета я не узнаю, но за окном наверняка отлично!";
+  }
+  return FALLBACK_REPLIES[Math.floor(Math.random() * FALLBACK_REPLIES.length)];
+}
+
+function handleChatMessage(raw) {
+  const text = raw.trim();
+  if (!text) return;
+  addChatMsg("user", text);
+
+  let reply;
+  if (!containsWakeWord(text)) {
+    reply = NOT_NAME_REPLIES[Math.floor(Math.random() * NOT_NAME_REPLIES.length)];
+    addChatMsg("okiks", reply);
+    return;
+  }
+
+  reply = answerCommand(stripWakeWord(text));
+  addChatMsg("okiks", reply);
+  log("reply", `⌨️ Окикс: «${reply}»`);
+
+  pauseListening();
+  speak(reply, resumeListening);
+}
+
+chatForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  handleChatMessage(chatInput.value);
+  chatInput.value = "";
+});
 
 function speak(text, onDone) {
   speechSynthesis.cancel();

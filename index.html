@@ -31,6 +31,17 @@
       <ul id="log" class="log"></ul>
     </section>
 
+    <section class="log-card chat-card">
+      <h2>Текстовый чат</h2>
+      <div id="chat" class="chat">
+        <div class="msg okiks">Напишите «Окикс, привет» — я отвечаю только на сообщения с моим именем.</div>
+      </div>
+      <form id="chatForm" class="chat-form">
+        <input id="chatInput" type="text" placeholder="Например: Окикс, который час?" autocomplete="off" maxlength="200" />
+        <button type="submit">➤</button>
+      </form>
+    </section>
+
     <footer class="hints">
       <p>💡 Лучше всего работает в <b>Chrome</b> или <b>Edge</b> — там распознавание сразу готово, никаких API-ключей не нужно.</p>
       <p>🦊 В Firefox распознавание работает локально, но при первом запуске браузер предложит скачать модель (~785 МБ). Нажмите <b>«Продолжить»</b> и дождитесь полной загрузки модели. Если появляется «Ошибка загрузки модели» — проверьте интернет или откройте сайт в Chrome.</p>
