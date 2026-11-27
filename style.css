@@ -115,4 +115,16 @@ h1 { font-size: 40px; letter-spacing: 1px; margin-top: 8px; }
 
 @keyframes fadein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 
+.notice {
+  background: #2b2410;
+  border: 1px solid #a3852b;
+  color: #f0d47a;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font-size: 14px;
+  line-height: 1.5;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
 .hints { margin-top: 24px; color: var(--muted); font-size: 13px; line-height: 1.6; }
