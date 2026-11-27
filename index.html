@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Окикс — голосовой ассистент</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app">
+    <div class="orb-wrap">
+      <div class="orb" id="orb">
+        <div class="orb-face">О́</div>
+      </div>
+      <div class="pulse" id="pulse"></div>
+    </div>
+
+    <h1>Окикс</h1>
+    <p class="subtitle">Голосовой ассистент. Отзывается только на имя <b>«О́кикс»</b> (ударение на О).</p>
+
+    <button id="micBtn" class="mic-btn">
+      <span class="mic-icon">🎙️</span>
+      <span id="micBtnText">Включить Окикс</span>
+    </button>
+
+    <p class="status" id="status">Нажмите кнопку и разрешите доступ к микрофону</p>
+
+    <section class="log-card">
+      <h2>Что происходит</h2>
+      <ul id="log" class="log"></ul>
+    </section>
+
+    <footer class="hints">
+      <p>⚠️ Работает в Chrome / Edge / Safari. Для распознавания речи браузеру нужен интернет, но никакие API-ключи не требуются — всё уже встроено в браузер.</p>
+      <p>Голос Окикса — встроенный синтез речи вашей системы (русский голос).</p>
+    </footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
